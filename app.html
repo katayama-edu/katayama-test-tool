@@ -206,24 +206,26 @@ input.slbl{width:40px;padding:2px 5px;border:1px solid #d0d5de;border-radius:4px
 
 /* ── PRINT ── */
 @media print{
-  #nav,#ed,#bar,#api-modal,#file-warning,
+  #nav,#ed,#bar,#api-modal,#file-warning,#ans-toolbar,
   #mode-toggle,.nav-tabs,.nav-right,
   #panel-ruby,.btn-print,#ai-btn{display:none!important}
-  body{height:auto;display:block;background:#fff;overflow:visible}
-  #panels{height:auto;overflow:visible;display:block}
-  .panel{display:none!important;overflow:visible;height:auto}
-  #panel-builder{display:block!important}
-  #pv{padding:0;background:#fff;overflow:visible;display:block}
+  body{height:auto!important;display:block!important;background:#fff;overflow:visible!important}
+  #panels{height:auto!important;overflow:visible!important;display:block!important}
+  .panel{display:none!important}
+  #panel-builder{display:block!important;overflow:visible!important;height:auto!important}
+  #main{display:block!important;overflow:visible!important;height:auto!important}
+  #pv{padding:0!important;background:#fff!important;overflow:visible!important;display:block!important;
+      width:210mm!important;margin:0 auto!important}
   .apage{
-    width:210mm;margin:0;box-shadow:none;
-    padding:9mm 9mm 7mm;
+    width:210mm!important;margin:0!important;box-shadow:none!important;
+    padding:9mm 9mm 7mm!important;
     page-break-after:always;
-    overflow:hidden;
+    overflow:hidden!important;
     background:#fff!important;
-    box-shadow:none!important;
   }
   .apage:last-child{page-break-after:avoid}
-  #pv-empty,.a4-over{display:none}
+  #pv-empty,.a4-over{display:none!important}
+  .dm-tbl{width:100%!important}
 }
 @page{size:A4 portrait;margin:0}
 
@@ -308,12 +310,14 @@ input.slbl{width:40px;padding:2px 5px;border:1px solid #d0d5de;border-radius:4px
   <input type="file" accept="image/*,.pdf" style="display:none" onchange="aiReadPaper(this.files[0])">
 </label>
 <div id="mode-toggle" style="display:flex;align-items:center;gap:0;margin-right:4px;border-radius:6px;overflow:hidden;border:1.5px solid rgba(255,255,255,.25)">
-    <button id="btn-sheet" onclick="setMode('sheet')"
-      style="padding:6px 14px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-ui);letter-spacing:.02em;transition:all .2s;background:#fff;color:#1b2a45">
+    <button id="btn-sheet"
+      style="padding:6px 14px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-ui);letter-spacing:.02em;transition:all .2s;background:#fff;color:#1b2a45"
+      onclick="setMode('sheet')">
       📋 解答用紙
     </button>
-    <button id="btn-answer" onclick="setMode('answer')"
-      style="padding:6px 14px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-ui);letter-spacing:.02em;transition:all .2s;background:rgba(255,255,255,.12);color:rgba(255,255,255,.6)">
+    <button id="btn-answer"
+      style="padding:6px 14px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-ui);letter-spacing:.02em;transition:all .2s;background:rgba(255,255,255,.12);color:rgba(255,255,255,.6)"
+      onclick="setMode('answer')">
       ✏️ 模範解答
     </button>
   </div><button class="btn-print" onclick="window.print()">🖨 印刷</button>
@@ -624,11 +628,11 @@ function setMode(mode) {
 
 const CIRC = ['⑴','⑵','⑶','⑷','⑸','⑹','⑺','⑻','⑼','⑽','⑾','⑿'];
 const QTYPES = {
-  word : '用語ボックス（単語・用語）',
-  mini : '記号選択・小（ア/イ/ウ等）',
+  word : '用語',
+  mini : '記号',
   desc : '記述',
-  calc : '計算答え＋単位',
-  fig  : '🖼 図・グラフ記入欄',
+  calc : '計算',
+  fig  : '🖼図',
 };
 const SUB_LBL1 = ['①','②','③','④','⑤','Ａ','Ｂ','Ｃ','Ｄ','名称','記号'];
 const SUB_LBL2 = ['ａ','ｂ','ｃ','ｄ','ｅ'];
@@ -1155,6 +1159,8 @@ function renderEditor() {
                     <button class="bs" title="ここから次の段に折り返す"
                       style="font-size:9px;flex-shrink:0;${k.rowBreak?'border-color:#e05050;color:#e05050;font-weight:700':''}"
                       onclick="setKid(${d.id},${q.id},${s.id},${k.id},'rowBreak',${!k.rowBreak});renderPreview()">↵段</button>
+                    <button class="bs" style="font-size:9px;flex-shrink:0;${k.border?'border-color:#555;font-weight:700':''}"
+                      onclick="setKid(${d.id},${q.id},${s.id},${k.id},'border',${!k.border})">｜線</button>
                   </div>`).join('')}
                 <button class="sadd" style="margin-left:10px" onclick="addKid(${d.id},${q.id},${s.id})">＋ 子項目追加（ａｂｃ…）</button>
               </div>` : '';
