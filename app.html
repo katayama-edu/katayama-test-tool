@@ -139,7 +139,7 @@ input.uinp{width:76px;padding:3px 5px;border:1px solid #d0d5de;border-radius:4px
 .sie{margin-top:5px;padding:6px 6px 4px;background:#f0f3f8;border-radius:4px}
 .sie-top{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:10px;color:#666}
 .sie-top label{display:flex;align-items:center;gap:3px;cursor:pointer}
-.sir{display:flex;align-items:center;gap:4px;margin-bottom:3px}
+.sir{display:flex;align-items:center;gap:3px;margin-bottom:3px;flex-wrap:wrap}
 input.slbl{width:40px;padding:2px 5px;border:1px solid #d0d5de;border-radius:4px;font-size:10px;text-align:center}
 .sadd{width:100%;padding:3px;border:1.5px dashed #c5cad4;border-radius:4px;background:none;color:#8a93a3;font-size:10px;cursor:pointer;margin-top:2px;transition:all .2s}
 .sadd:hover{border-color:#2980b9;color:#2980b9;background:#eef5fc}
@@ -206,19 +206,24 @@ input.slbl{width:40px;padding:2px 5px;border:1px solid #d0d5de;border-radius:4px
 
 /* ── PRINT ── */
 @media print{
-  #nav,#ed,#bar,#api-modal,#file-warning{display:none!important}
-  .nav-tabs,.nav-right,.nav-logo{display:none!important}
+  #nav,#ed,#bar,#api-modal,#file-warning,
+  #mode-toggle,.nav-tabs,.nav-right,
+  #panel-ruby,.btn-print,#ai-btn{display:none!important}
   body{height:auto;display:block;background:#fff;overflow:visible}
-  #panels{height:auto;overflow:visible}
-  .panel{display:block!important;overflow:visible;height:auto}
-  #panel-ruby{display:none!important}
+  #panels{height:auto;overflow:visible;display:block}
+  .panel{display:none!important;overflow:visible;height:auto}
   #panel-builder{display:block!important}
-  #main{display:block;overflow:visible}
-  #pv{padding:0;background:#fff;overflow:visible;display:block;align-items:unset}
-  .apage{width:100%;margin:0;box-shadow:none;padding:8mm;page-break-after:always;min-height:auto;overflow:visible}
+  #pv{padding:0;background:#fff;overflow:visible;display:block}
+  .apage{
+    width:210mm;margin:0;box-shadow:none;
+    padding:9mm 9mm 7mm;
+    page-break-after:always;
+    overflow:hidden;
+    background:#fff!important;
+    box-shadow:none!important;
+  }
   .apage:last-child{page-break-after:avoid}
-  #pv-empty{display:none}
-  .a4-over{display:none}
+  #pv-empty,.a4-over{display:none}
 }
 @page{size:A4 portrait;margin:0}
 
@@ -290,7 +295,15 @@ input.slbl{width:40px;padding:2px 5px;border:1px solid #d0d5de;border-radius:4px
   <input id="su" type="text" placeholder="サブタイトル：学　年　末　テ　ス　ト" style="width:220px">
   <input id="row-h" type="number" value="10.7" min="6" max="20" step="0.1" style="width:60px;text-align:center" oninput="renderPreview()">
   <span style="font-size:11px;opacity:.7">mm / 段</span>
-  <label id="ai-btn" style="background:#9b59b6;color:#fff;border:none;padding:7px 14px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px" title="問題用紙（PDF/画像）を読み込んでAIが解答用紙を自動生成">
+  <!-- 保存/読込 -->
+<div style="display:flex;align-items:center;gap:4px;margin-right:4px">
+  <input id="save-name" type="text" placeholder="テスト名" style="width:100px;padding:5px 7px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:11px">
+  <button onclick="saveTest()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);color:#fff;padding:5px 10px;border-radius:5px;font-size:11px;cursor:pointer">💾</button>
+  <select id="load-select" onchange="loadTest(this.value)" style="padding:5px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:11px">
+    <option value="">📂 読込</option>
+  </select>
+</div>
+<label id="ai-btn" style="background:#9b59b6;color:#fff;border:none;padding:7px 14px;border-radius:5px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px" title="問題用紙（PDF/画像）を読み込んでAIが解答用紙を自動生成">
   🤖 問題を読み込む
   <input type="file" accept="image/*,.pdf" style="display:none" onchange="aiReadPaper(this.files[0])">
 </label>
@@ -411,33 +424,41 @@ async function callClaude(body) {
 // 孫項目エディタHTML生成
 function buildGrandkidsEd(d, q, s) {
   if (q.horiz || !s.kids || !s.kids.length) return '';
+  const mpr = s.maxPerRow || s.kids.length;
   const parts = [];
-  parts.push('<div style="margin:2px 0 2px 28px">');
+  parts.push('<div style="margin:2px 0 2px 14px">');
+  // 折り返し設定
+  parts.push(
+    '<div class="sir" style="margin-bottom:4px">' +
+    '<span style="font-size:10px;color:#666">1行の最大数：</span>' +
+    '<input type="number" min="1" max="20" value="' + mpr + '"' +
+    ' style="width:44px;padding:2px 4px;border:1px solid #d0d5de;border-radius:4px;font-size:11px;text-align:center"' +
+    ' onchange="setSub(' + d.id + ',' + q.id + ',' + s.id + ',\'maxPerRow\',parseInt(this.value)||999);renderPreview()">' +
+    '<span style="font-size:10px;color:#999">個で折り返し</span>' +
+    '</div>'
+  );
+  // 各子項目
   for (const k of s.kids) {
     const did=d.id, qid=q.id, sid=s.id, kid=k.id;
     const sel = Object.entries(QTYPES).map(function(e) {
       return '<option value="' + e[0] + '"' + (k.type===e[0]?' selected':'') + '>' + e[1] + '</option>';
     }).join('');
-    const lines = k.lines || 2;
-    const descOpts = Array.from({length:10}, function(_,i){ return i+1; }).map(function(n) {
-      return '<option value="' + n + '"' + (lines===n?' selected':'') + '>' + n + '行</option>';
+    const linesOpts = Array.from({length:10}, function(_,i){ return i+1; }).map(function(n) {
+      return '<option value="' + n + '"' + ((k.lines||2)===n?' selected':'') + '>' + n + '行</option>';
     }).join('');
     const descSel = k.type === 'desc'
-      ? '<select class="uinp" style="width:44px" onchange="setKid(' + did + ',' + qid + ',' + sid + ',' + kid + ',String.fromCharCode(39)+String.fromCharCode(108,105,110,101,115)+String.fromCharCode(39),parseInt(this.value))">' + descOpts + '</select>'
-      : '';
-    const calcInp = k.type === 'calc'
-      ? '<input class="uinp" style="width:40px" value="' + (k.unit||'') + '" placeholder="単位">'
+      ? '<select class="uinp" style="width:44px" onchange="setKid(' + did + ',' + qid + ',' + sid + ',' + kid + ',' + JSON.stringify('lines') + ',parseInt(this.value))">' + linesOpts + '</select>'
       : '';
     const bs = k.border !== false ? 'border-color:#555;font-weight:700' : '';
     const bval = k.border === false ? 'true' : 'false';
     parts.push(
       '<div class="sir">' +
+      '<button class="bs del" style="flex-shrink:0" onclick="delKid(' + did + ',' + qid + ',' + sid + ',' + kid + ')">×</button>' +
       '<span style="font-size:9px;color:#aaa">└─</span>' +
       '<input class="slbl" style="width:45px" value="' + k.lbl + '" onchange="setKid(' + did + ',' + qid + ',' + sid + ',' + kid + ',' + JSON.stringify('lbl') + ',this.value)">' +
       '<select class="qt" onchange="setKid(' + did + ',' + qid + ',' + sid + ',' + kid + ',' + JSON.stringify('type') + ',this.value)">' + sel + '</select>' +
-      descSel + calcInp +
+      descSel +
       '<button class="bs" style="font-size:9px;flex-shrink:0;' + bs + '" onclick="setKid(' + did + ',' + qid + ',' + sid + ',' + kid + ',' + JSON.stringify('border') + ',' + bval + ')">｜線</button>' +
-      '<button class="bs del" onclick="delKid(' + did + ',' + qid + ',' + sid + ',' + kid + ')">×</button>' +
       '</div>'
     );
   }
@@ -465,6 +486,82 @@ document.addEventListener('keydown', function(e) {
 });
 // Enterキーで改行（contenteditableのデフォルト）
 // Ctrl+Enterで次のマスへ（オプション）
+
+// 模範解答ツールバー
+function fmtAns(cmd) {
+  document.execCommand(cmd);
+}
+function insAns(text) {
+  var sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  var range = sel.getRangeAt(0);
+  range.deleteContents();
+  var node = document.createTextNode(text);
+  range.insertNode(node);
+  range.setStartAfter(node);
+  range.setEndAfter(node);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  // setAnsを呼ぶ
+  var el = sel.anchorNode && sel.anchorNode.parentElement;
+  var inp = el ? el.closest('.ans-inp') : null;
+  if (inp && inp.dataset.key) setAns(inp.dataset.key, inp.innerText);
+}
+
+// ══ テスト保存・読込 ══
+function saveTest() {
+  const name = document.getElementById('save-name').value.trim();
+  if (!name) { alert('テスト名を入力してください'); return; }
+  const data = {
+    title: document.getElementById('ti').value,
+    subtitle: document.getElementById('su').value,
+    rowH: document.getElementById('row-h').value,
+    dms: dms,
+    answers: answers
+  };
+  const saved = JSON.parse(localStorage.getItem('montaro_tests') || '{}');
+  saved[name] = data;
+  localStorage.setItem('montaro_tests', JSON.stringify(saved));
+  refreshLoadSelect();
+  alert('「' + name + '」を保存しました');
+}
+
+function loadTest(name) {
+  if (!name) return;
+  const saved = JSON.parse(localStorage.getItem('montaro_tests') || '{}');
+  const data = saved[name];
+  if (!data) return;
+  document.getElementById('ti').value = data.title || '';
+  document.getElementById('su').value = data.subtitle || '';
+  document.getElementById('row-h').value = data.rowH || 10.7;
+  // idsを再発番してdmsを復元
+  uid = 1;
+  dms = JSON.parse(JSON.stringify(data.dms || []));
+  // uid最大値を取得
+  function maxId(obj) {
+    if (!obj) return 0;
+    let m = obj.id || 0;
+    if (obj.qs) obj.qs.forEach(q => { m = Math.max(m, maxId(q)); if(q.subs) q.subs.forEach(s => { m = Math.max(m, maxId(s)); if(s.kids) s.kids.forEach(k => m = Math.max(m, k.id||0)); }); });
+    return m;
+  }
+  dms.forEach(d => { uid = Math.max(uid, maxId(d)); });
+  uid++;
+  Object.assign(answers, data.answers || {});
+  document.getElementById('save-name').value = name;
+  render();
+  document.getElementById('load-select').value = '';
+}
+
+function refreshLoadSelect() {
+  const sel = document.getElementById('load-select');
+  const saved = JSON.parse(localStorage.getItem('montaro_tests') || '{}');
+  sel.innerHTML = '<option value="">📂 読込</option>';
+  Object.keys(saved).forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  });
+}
 
 function switchTool(name,btn){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
@@ -507,6 +604,7 @@ function toggleMode() { setMode(viewMode === 'sheet' ? 'answer' : 'sheet'); }
 
 function setMode(mode) {
   viewMode = mode;
+  document.getElementById('ans-toolbar').style.display = mode === 'answer' ? 'flex' : 'none';
   renderPreview();
   const bs = document.getElementById('btn-sheet');
   const ba = document.getElementById('btn-answer');
@@ -541,14 +639,14 @@ const SUB_LBL2 = ['ａ','ｂ','ｃ','ｄ','ｅ'];
 const findDM = id  => dms.find(d => d.id === id);
 const findQ  = (did,qid) => findDM(did)?.qs.find(q => q.id === qid);
 const findS  = (did,qid,sid) => findQ(did,qid)?.subs.find(s => s.id === sid);
-const newSub = (lbl) => ({ id: uid++, lbl, type: 'mini', unit: '', kids: [], border: false });
+const newSub = (lbl) => ({ id: uid++, lbl, type: 'mini', unit: '', kids: [], border: false, maxPerRow: 5, rowBreak: false });
 const newKid = (lbl) => ({ id: uid++, lbl, type: 'mini', unit: '', lines: 2, border: false, kids: [] });
 
 // ───────────────────────────
 // 大問
 // ───────────────────────────
 function addDM() {
-  dms.push({ id: uid++, qs: [], calc: false, slot: 'auto' });
+  dms.push({ id: uid++, qs: [], calc: false, slot: 'auto', align: 'center' });
   render();
 }
 function delDM(id) { dms = dms.filter(d => d.id !== id); render(); }
@@ -559,6 +657,7 @@ function moveDM(id, dir) {
   render();
 }
 function setSlot(id, v) { const d = findDM(id); if(d){ d.slot=v; render(); } }
+function setAlign(id, v) { const d = findDM(id); if(d){ d.align=v; render(); } }
 function setCalc(did, v) { const d = findDM(did); if(d){ d.calc = v; render(); } }
 
 // ───────────────────────────
@@ -687,12 +786,13 @@ function getRowH() {
 
 
 // 答えセルの中身
-function ansCell(q) {
+function ansCell(q, align) {
+  align = align || 'center';
   const AM = viewMode === 'answer';
 
   // 答え入力欄（1つ分）
-  function inp(key, w) {
-    w = w || '100%';
+  function inp(key, w, align) {
+    w = w || '100%'; align = align || 'center';
     var val = answers[key] || '';
     if (!AM) return '';
     var esc = val.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -721,24 +821,38 @@ function ansCell(q) {
 
   if (!q.hasSubs || !q.subs.length) {
     if (q.type === 'calc')
-      return `<div style="display:flex;align-items:center;justify-content:flex-end;height:100%;padding-right:4mm;font-size:10px">
-        ${AM ? `<input type="text" value="${(answers['q_'+q.id]||'').replace(/"/g,'&quot;')}"
-          onchange="setAns('q_${q.id}',this.value)"
-          style="flex:1;height:90%;border:none;background:${answers['q_'+q.id]?'#fffde7':'#fff'};
-                 font-size:13px;font-family:inherit;text-align:center;padding:0 1mm;outline:none">` : ''}
-        ${q.unit||'g'}</div>`;
-    return AM ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${inp('q_'+q.id,'100%')}</div>` : '';
+      return `<div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center">
+        ${AM ? inp('q_'+q.id,'65%',align) : ''}
+        <span style="position:absolute;right:3mm;font-size:10px;pointer-events:none;z-index:3">${q.unit||'g'}</span>
+      </div>`;
+    return AM ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${inp('q_'+q.id,'100%',align)}</div>` : '';
   }
 
   if (q.horiz) {
-    const cells = q.subs.map((s,si) => {
-      const isLast = si === q.subs.length-1;
-      return `<div style="flex:1;position:relative;display:flex;align-items:center;border-right:${isLast?'none':'0.7px solid #777'}">
-        <span style="position:absolute;left:0;top:0;bottom:0;font-size:9.5px;min-width:5mm;text-align:center;padding:0 1mm;display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none">${s.lbl}</span>
-        ${AM ? inp('s_'+s.id,'100%') : ''}
-      </div>`;
+    // rowBreakで行分割
+    const subChunks = [];
+    let cur = [];
+    for (const s of q.subs) {
+      if (s.rowBreak && cur.length > 0) { subChunks.push(cur); cur = []; }
+      cur.push(s);
+    }
+    if (cur.length > 0) subChunks.push(cur);
+    const rh = getRowH().toFixed(2);
+    const rows = subChunks.map((chunk, ri) => {
+      const isLastRow = ri === subChunks.length - 1;
+      const cells = chunk.map((s,si) => {
+        const isLast = si === chunk.length - 1;
+        // 横並びの線：セル内に縦線（上下いっぱい）
+        const cellBorderR = isLast ? 'none' : '0.7px solid #777';
+        const lblBorderR  = s.border ? '0.7px solid #555' : 'none';
+        return `<div style="flex:1;display:flex;align-items:stretch;border-right:${cellBorderR}">
+          <span style="font-size:9.5px;min-width:5mm;width:max-content;text-align:center;padding:0 0.5mm;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-right:${lblBorderR}">${s.lbl}</span>
+          <div style="flex:1;position:relative;">${AM ? inp('s_'+s.id,'100%',align) : ''}</div>
+        </div>`;
+      }).join('');
+      return `<div style="height:${rh}mm;flex-shrink:0;display:flex;align-items:center;border-bottom:${isLastRow?'none':'0.7px solid #ccc'}">${cells}</div>`;
     }).join('');
-    return `<div class="t-h">${cells}</div>`;
+    return `<div style="display:flex;flex-direction:column;width:100%;height:100%">${rows}</div>`;
   } else {
     const subRows = q.subs.map(s => {
       let inner = '';
@@ -751,7 +865,7 @@ function ansCell(q) {
             const kh = (Math.max(1, parseInt(k.lines)||2) * getRowH()).toFixed(2);
             return `<div style="display:flex;flex-direction:column;flex:1;border-right:0.7px solid #ccc">
               <span style="font-size:9.5px;white-space:nowrap;padding:0 0.5mm;${kBr}">${k.lbl}</span>
-              <div style="flex:1;height:${kh}mm">${AM?inp('k_'+k.id,'100%'):''}</div>
+              <div style="flex:1;height:${kh}mm">${AM?inp('k_'+k.id,'100%',align):''}</div>
             </div>`;
           }
           // 孫項目がある場合
@@ -759,26 +873,64 @@ function ansCell(q) {
             const gkBr = k.border ? 'class="t-vl"' : '';
             const grandkids = k.kids.map(gk => {
               const gbr = gk.border ? 'border-right:0.7px solid #aaa' : '';
-              return `<span class="t-kl" style="${gbr}">${gk.lbl}</span><div class="t-ka">${AM?inp('gk_'+gk.id,'100%'):''}</div>`;
+              return `<span class="t-kl" style="${gbr}">${gk.lbl}</span><div class="t-ka">${AM?inp('gk_'+gk.id,'100%',align):''}</div>`;
             }).join('');
             return `<div style="display:flex;align-items:center;flex:1;border-right:0.7px solid #ccc">
               <span ${gkBr} style="font-size:9.5px;padding:0 0.5mm;white-space:nowrap;${kBr}">${k.lbl}</span>
               <div style="display:flex;align-items:center;flex:1">${grandkids}</div>
             </div>`;
           }
-          return `<span class="t-kl" style="${kBr}">${k.lbl}</span><div class="t-ka">${AM?inp('k_'+k.id,'100%'):''}</div>`;
+          return `<span class="t-kl" style="${kBr}">${k.lbl}</span><div class="t-ka">${AM?inp('k_'+k.id,'100%',align):''}</div>`;
         }).join('');
-        inner = `<span ${brStyleK} style="min-width:5mm;width:max-content;text-align:center;padding:0 1mm;align-self:center;font-size:9.5px;white-space:nowrap;flex-shrink:0">${s.lbl}</span>
-                 <div style="display:flex;align-items:center;flex:1">${kids}</div>`;
+        // rowBreakで折り返し（各行=1段高さ、①ラベルは全行に跨る）
+        const kidChunks = [];
+        let curChunk = [];
+        for (const k of s.kids) {
+          if (k.rowBreak && curChunk.length > 0) {
+            kidChunks.push(curChunk);
+            curChunk = [];
+          }
+          curChunk.push(k);
+        }
+        if (curChunk.length > 0) kidChunks.push(curChunk);
+        if (kidChunks.length === 0) kidChunks.push([]);
+        const rowH_mm = getRowH().toFixed(2);
+        const kidsRows = kidChunks.map((chunk, ri) => {
+          const isLastRow = ri === kidChunks.length-1;
+          const rowItems = chunk.map(k => {
+            const gkBr = k.border ? 'class="t-vl"' : '';
+            const gbr = k.border ? 'border-right:0.7px solid #aaa' : '';
+            if (k.kids && k.kids.length) {
+              const gkids = k.kids.map(gk => {
+                const ggbr = gk.border ? 'border-right:0.7px solid #aaa' : '';
+                return `<span class="t-kl" style="${ggbr}">${gk.lbl}</span><div class="t-ka">${AM?inp('gk_'+gk.id,'100%',align):''}</div>`;
+              }).join('');
+              return `<span ${gkBr} style="font-size:9.5px;padding:0 0.5mm;white-space:nowrap">${k.lbl}</span><div style="display:flex;align-items:center;flex:1">${gkids}</div>`;
+            }
+            return `<span class="t-kl" style="${gbr}">${k.lbl}</span><div class="t-ka" style="position:relative">${AM?inp('k_'+k.id,'100%',align):''}</div>`;
+          }).join('');
+          // 各行を1段分の高さに固定
+          return `<div style="height:${rowH_mm}mm;min-height:${rowH_mm}mm;flex-shrink:0;display:flex;align-items:center;border-bottom:${isLastRow?'none':'0.7px solid #ccc'}">${rowItems}</div>`;
+        }).join('');
+        // ①ラベルは全行に跨って縦中央
+        inner = `
+          <span ${brStyleK} style="min-width:5mm;width:max-content;text-align:center;padding:0 1mm;
+            font-size:9.5px;white-space:nowrap;flex-shrink:0;
+            align-self:stretch;display:flex;align-items:center;justify-content:center;">${s.lbl}</span>
+          <div style="flex:1;display:flex;flex-direction:column">${kidsRows}</div>`;
       } else {
         const brStyle = s.border ? 'border-right:0.7px solid #777' : '';
         inner = `<span style="position:absolute;left:0;top:0;bottom:0;min-width:5mm;padding:0 1mm;display:flex;align-items:center;justify-content:center;font-size:9.5px;white-space:nowrap;z-index:2;pointer-events:none;${brStyle}">${s.lbl}</span>
-                 <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1">${AM?inp('s_'+s.id,'100%'):''}</div>`;
+                 <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1">${AM?inp('s_'+s.id,'100%',align):''}</div>`;
       }
-      // desc subは段数分の高さ（mapのイテレータ変数はs）
-      const subH = (s.type === 'desc')
-        ? Math.max(1, parseInt(s.lines) || 2) * getRowH()
-        : getRowH();
+      // 各subの高さ（desc=lines段、kids=ceil(kids/maxPerRow)段、その他=1段）
+      let subRows = 1;
+      if (s.type === 'desc') subRows = Math.max(1, parseInt(s.lines) || 2);
+      else if (s.kids && s.kids.length) {
+        subRows = 1;
+        for (let i=1; i<s.kids.length; i++) { if (s.kids[i].rowBreak) subRows++; }
+      }
+      const subH = subRows * getRowH();
       return `<div class="t-vr" style="min-height:${subH.toFixed(2)}mm;height:${subH.toFixed(2)}mm">${inner}</div>`;
     }).join('');
     return `<div style="display:flex;flex-direction:column;height:100%">${subRows}</div>`;
@@ -804,11 +956,22 @@ function qRowCount(q) {
     if (m) return parseInt(m[1]);
     return 1;
   }
-  if (q.horiz) return 1;
-  // 縦積み：各subの段数を合計
+  if (q.horiz) {
+    let rows = 1;
+    for (let i=1; i<q.subs.length; i++) { if (q.subs[i].rowBreak) rows++; }
+    return rows;
+  }
+  // 縦積み：各subの段数を合計（maxPerRow折り返し対応）
   return Math.max(1, q.subs.reduce(function(s, sub) {
     if (sub.type === 'desc') return s + Math.max(1, parseInt(sub.lines) || 2);
-    return s + (sub.kids && sub.kids.length ? 1 : 1);
+    if (sub.type === 'hgroup') return s + 1;
+    if (sub.kids && sub.kids.length) {
+      // rowBreakで段数カウント
+      let rows = 1;
+      for (let i=1; i<sub.kids.length; i++) { if (sub.kids[i].rowBreak) rows++; }
+      return s + rows;
+    }
+    return s + 1;
   }, 0));
 }
 
@@ -847,7 +1010,7 @@ function renderDMPart(d, dmNum, qStart, qEnd, isFirst, isLast, extraH = 0, calcR
     const numCell = i === 0
       ? `<td class="t-num" rowspan="${numRS}">${dmNum}</td>`
       : '';
-    return `<tr>${numCell}<td class="t-qn">${qnum}</td><td class="t-ans" style="${ht}">${ansCell(q)}</td></tr>`;
+    return `<tr>${numCell}<td class="t-qn">${qnum}</td><td class="t-ans" style="${ht}">${ansCell(q, d.align||'center')}</td></tr>`;
   }).join('');
 
   const calcTotalH = calcRows * h;
@@ -894,7 +1057,7 @@ function assignSlots() {
 // ── 4カラム一気通貫分配 ──
 function renderFourColumns(ordered, nums) {
   const h        = getRowH();
-  const colRows  = Math.floor(TC_H() / h) - 1;
+  const colRows  = Math.floor(TC_H() / h) - 2; // 2段分余裕
   const parts    = [[], [], [], []];
   const usedRows = [0, 0, 0, 0];
   let ci = 0;
@@ -949,19 +1112,26 @@ function renderEditor() {
       const kidsEditor = (q.hasSubs && !q.horiz) ? q.subs.map(s => {
         if (!s.kids || !s.kids.length) return '';
         return `<div style="margin:3px 0 3px 14px;display:flex;flex-direction:column;gap:2px">
-          ${s.kids.map(k => `
-            <div class="sir" style="margin-left:6px">
-              <span style="font-size:9px;color:#aaa">└</span>
-              <input class="slbl" value="${k.lbl}" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'lbl',this.value)">
-              <select class="qt" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'type',this.value)">
-                ${Object.entries(QTYPES).map(([kk,v])=>`<option value="${kk}" ${k.type===kk?'selected':''}>${v}</option>`).join('')}
-              </select>
-              <button class="bs" style="font-size:9px;flex-shrink:0;${k.border?'border-color:#555;font-weight:700':''}" onclick="setKid(${d.id},${q.id},${s.id},${k.id},'border',${!k.border})">｜線</button>
-              <button class="bs del" onclick="delKid(${d.id},${q.id},${s.id},${k.id})">×</button>
-            </div>
-          `).join('')}
-          <button class="sadd" style="margin-left:10px" onclick="addKid(${d.id},${q.id},${s.id})">＋ 子項目追加（ａｂｃ…）</button>
-        </div>`;
+                  <div class="sir" style="margin-bottom:4px">
+                    <span style="font-size:10px;color:#666">1行の最大数：</span>
+                    <input type="number" min="1" max="10" value="${s.maxPerRow||s.kids.length||3}"
+                      style="width:40px;padding:2px 4px;border:1px solid #d0d5de;border-radius:4px;font-size:11px;text-align:center"
+                      onchange="setSub(${d.id},${q.id},${s.id},'maxPerRow',parseInt(this.value)||999);renderPreview()">
+                    <span style="font-size:10px;color:#999">個で折り返し</span>
+                  </div>
+                  ${s.kids.map(k => `
+                    <div class="sir">
+                      <span style="font-size:9px;color:#aaa">└</span>
+                      <input class="slbl" value="${k.lbl}" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'lbl',this.value)">
+                      <select class="qt" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'type',this.value)">
+                        ${Object.entries(QTYPES).map(([kk,v])=>`<option value="${kk}" ${k.type===kk?'selected':''}>${v}</option>`).join('')}
+                      </select>
+                      <button class="bs" style="font-size:9px;${k.border?'border-color:#555;font-weight:700':''}" onclick="setKid(${d.id},${q.id},${s.id},${k.id},'border',${!k.border})">｜線</button>
+                      <button class="bs del" onclick="delKid(${d.id},${q.id},${s.id},${k.id})">×</button>
+                    </div>
+                  `).join('')}
+                  <button class="sadd" style="margin-left:10px" onclick="addKid(${d.id},${q.id},${s.id})">＋ 子項目追加（ａｂｃ…）</button>
+                </div>`;
       }).join('') : '';
 
       const subsHtml = q.hasSubs ? `
@@ -976,26 +1146,36 @@ function renderEditor() {
               <div style="margin:3px 0 3px 14px;display:flex;flex-direction:column;gap:2px">
                 ${s.kids.map(k => `
                   <div class="sir" style="margin-left:6px">
+                    <button class="bs del" style="flex-shrink:0" onclick="delKid(${d.id},${q.id},${s.id},${k.id})">×</button>
                     <span style="font-size:9px;color:#aaa">└</span>
                     <input class="slbl" value="${k.lbl}" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'lbl',this.value)">
-                    <select class="qt" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'type',this.value)">
+                    <select class="qt" style="flex:1;min-width:60px" onchange="setKid(${d.id},${q.id},${s.id},${k.id},'type',this.value)">
                       ${Object.entries(QTYPES).map(([kk,v])=>`<option value="${kk}" ${k.type===kk?'selected':''}>${v}</option>`).join('')}
                     </select>
-                    <button class="bs del" onclick="delKid(${d.id},${q.id},${s.id},${k.id})">×</button>
+                    <button class="bs" title="ここから次の段に折り返す"
+                      style="font-size:9px;flex-shrink:0;${k.rowBreak?'border-color:#e05050;color:#e05050;font-weight:700':''}"
+                      onclick="setKid(${d.id},${q.id},${s.id},${k.id},'rowBreak',${!k.rowBreak});renderPreview()">↵段</button>
                   </div>`).join('')}
                 <button class="sadd" style="margin-left:10px" onclick="addKid(${d.id},${q.id},${s.id})">＋ 子項目追加（ａｂｃ…）</button>
               </div>` : '';
             const grandkidsEd = buildGrandkidsEd(d, q, s);
             return `
               <div class="sir">
-                <input class="slbl" style="width:65px" value="${s.lbl}" onchange="setSub(${d.id},${q.id},${s.id},'lbl',this.value)">
-                ${(!q.horiz) ? `<button class="bs" style="font-size:9px;flex-shrink:0;${s.border!==false?'border-color:#555;font-weight:700':''}" onclick="setSub(${d.id},${q.id},${s.id},'border',${s.border===false})">｜線</button>` : ''}
+                <input class="slbl" style="width:55px" value="${s.lbl}" onchange="setSub(${d.id},${q.id},${s.id},'lbl',this.value)">
+                ${(!q.horiz) ? `
+                  <button class="bs" style="font-size:9px;flex-shrink:0;${s.border!==false?'border-color:#555;font-weight:700':''}" onclick="setSub(${d.id},${q.id},${s.id},'border',${s.border===false})">｜線</button>
+                ` : ''}
                 ${q.horiz ? `
                   <select class="qt" onchange="setSub(${d.id},${q.id},${s.id},'type',this.value)">
                     ${Object.entries(QTYPES).map(([k,v])=>`<option value="${k}" ${s.type===k?'selected':''}>${v}</option>`).join('')}
                   </select>
                   ${s.type==='calc'?`<input class="uinp" value="${s.unit||'g'}" onchange="setSub(${d.id},${q.id},${s.id},'unit',this.value)">`:'' }
                   ${s.type==='desc'?`<select class="uinp" style="width:44px" onchange="setSub(${d.id},${q.id},${s.id},'lines',parseInt(this.value))">${Array.from({length:10},(_,i)=>i+1).map(n=>`<option value="${n}" ${(s.lines||2)===n?'selected':''}>${n}行</option>`).join('')}</select>`:''}
+                  <button class="bs" title="ここから次の段に折り返す"
+                    style="font-size:9px;flex-shrink:0;${s.rowBreak?'border-color:#e05050;color:#e05050;font-weight:700':''}"
+                    onclick="setSub(${d.id},${q.id},${s.id},'rowBreak',${!s.rowBreak});renderPreview()">↵段</button>
+                  <button class="bs" style="font-size:9px;flex-shrink:0;${s.border?'border-color:#555;font-weight:700':''}"
+                    onclick="setSub(${d.id},${q.id},${s.id},'border',${!s.border})">｜線</button>
                 ` : (!s.kids||!s.kids.length) ? '' : `
                   <select class="qt" style="flex:.6" onchange="setSub(${d.id},${q.id},${s.id},'type',this.value)">
                     ${Object.entries(QTYPES).map(([k,v])=>`<option value="${k}" ${s.type===k?'selected':''}>${v}</option>`).join('')}
@@ -1053,6 +1233,10 @@ function renderEditor() {
       <div class="dme">
         <div class="dme-hd">
           <span class="dmnum">大問${di+1}</span>
+          <select style="font-size:10px;padding:2px 4px;border-radius:4px;border:1px solid #ccc;background:white;color:#333;cursor:pointer" onchange="setAlign(${d.id},this.value)" title="模範解答の文字揃え">
+            <option value="center" ${(d.align||'center')==='center'?'selected':''}>中央</option>
+            <option value="left"   ${d.align==='left'?'selected':''}>左揃え</option>
+          </select>
           <select style="font-size:10px;padding:2px 4px;border-radius:4px;border:1px solid #ccc;background:white;color:#333;cursor:pointer" onchange="setSlot(${d.id},this.value)">
             <option value="auto" ${d.slot==='auto'?'selected':''}>自動</option>
             <option value="p1"   ${d.slot==='p1'  ?'selected':''}>1ページ目 固定</option>
@@ -1110,7 +1294,7 @@ function renderPreview() {
 
   const meta = '';
 
-  const bgStyle = viewMode === 'answer' ? 'background:#fffff0;box-shadow:inset 0 0 0 3px #e8a020' : '';
+  const bgStyle = viewMode === 'answer' ? 'background:#fffff0' : '';
 
   pv.querySelectorAll('.apage').forEach(e => e.remove());
   pv.insertAdjacentHTML('beforeend', `
@@ -1134,8 +1318,8 @@ document.getElementById('su').addEventListener('input', renderPreview);
 
 // ── loadSample ──
 function loadSample() {
-  const S = (lbl, type='mini', unit='', kids=[], border=false) =>
-    ({ id:uid++, lbl, type, unit, kids: kids.map(k=>({id:uid++,...k})), border });
+  const S = (lbl, type='mini', unit='', kids=[], border=false, maxPerRow=5) =>
+    ({ id:uid++, lbl, type, unit, kids: kids.map(k=>({id:uid++,...k})), border, maxPerRow });
   const Q = (type, unit, subs, horiz=true, lines=2) => {
     let _type = type || 'word';
     let _lines = lines;
@@ -1144,11 +1328,11 @@ function loadSample() {
     const q = { id:uid++, type:_type, unit:unit||'g', lines:_lines, subs:[], hasSubs:false, horiz, figSheet:null, figAnswer:null };
     if (subs && subs.length) {
       q.hasSubs = true;
-      q.subs = subs.map(s => S(s.lbl, s.type||'mini', s.unit||'', s.kids||[], s.border||false));
+      q.subs = subs.map(s => S(s.lbl, s.type||'mini', s.unit||'', s.kids||[], s.border||false, s.maxPerRow||5));
     }
     return q;
   };
-  const DM = (qs, calc=false) => ({ id:uid++, qs, calc, slot:'auto' });
+  const DM = (qs, calc=false) => ({ id:uid++, qs, calc, slot:'auto', align:'center' });
 
   dms = [
     DM([ Q('word'), Q('word'), Q('word'), Q('desc','',[],true,3), Q('word','',[{lbl:'①'},{lbl:'②'}],false), Q('desc','',[],true,3), Q('word') ]),
@@ -1166,6 +1350,7 @@ function loadSample() {
 
 loadSample();
 render();
+refreshLoadSelect();
 
 
 // ═══════════════════════════════════════════════════
